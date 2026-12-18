@@ -1,55 +1,54 @@
+"""Function decorators.
+
+A decorator wraps a function in another function. It keeps cross-cutting
+concerns such as timing, logging or retries out of the main logic and
+removes duplicated boilerplate.
+"""
+import functools
 import time
-"""
-1> Decorators allows you to wrap your function in another function
-2> Decorators solve code duplication and cluttering main logic with additional functionality
-"""
-# def cal_sqr(numbers):
-#     start = time.time()
-#     result = []
-#     for number in numbers:
-#         result.append(number*number)
-#     end = time.time()
-#     print("cal sqr took : " + str((end-start)*1000) + "mil sec")
-#     return result
-# def cal_cube(numbers):
-#     start = time.time()
-#     result = []
-#     for number in numbers:
-#         result.append(number*number*number)
-#     end = time.time()
-#     print("cal cube took : " + str((end-start)*1000) + " mil sec")
-#     return result
+
 
 def time_it(func):
+    """Print how long the wrapped function took, in milliseconds."""
+
+    @functools.wraps(func)
     def wrapper(*args, **kwargs):
-        start = time.time()
+        start = time.perf_counter()
         result = func(*args, **kwargs)
-        end = time.time()
-        print(func.__name__+" took " + str((end-start)*1000) + " mil sec")
+        elapsed_ms = (time.perf_counter() - start) * 1000
+        print(f"{func.__name__} took {elapsed_ms:.2f} ms")
         return result
+
     return wrapper
+
+
+def retry(times=3, exceptions=(Exception,)):
+    """Retry the wrapped function up to `times` attempts on the given exceptions."""
+
+    def decorator(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            for attempt in range(1, times + 1):
+                try:
+                    return func(*args, **kwargs)
+                except exceptions:
+                    if attempt == times:
+                        raise
+        return wrapper
+
+    return decorator
+
+
 @time_it
 def cal_sqr(numbers):
-    result = []
-    for number in numbers:
-        result.append(number*number)
-    return result
+    return [n * n for n in numbers]
+
+
 @time_it
 def cal_cube(numbers):
-    result = []
-    for number in numbers:
-        result.append(number*number*number)
-    return result
+    return [n * n * n for n in numbers]
 
-if __name__=="__main__":
-    cal_sqr(range(1,100000))
-    cal_cube(range(1,100000))
-    #normal functions 
-    # cal sqr took : 12.93325424194336mil sec
-    # cal cube took : 19.97852325439453 mil sec
-    #After decorator
-    # cal_sqr took 16.924142837524414 mil sec
-    # cal_cube took 19.947528839111328 mil sec
-    # ==========================================Use Cases==============
-    #Logging
-    #Timing
+
+if __name__ == "__main__":
+    cal_sqr(range(1, 100_000))
+    cal_cube(range(1, 100_000))

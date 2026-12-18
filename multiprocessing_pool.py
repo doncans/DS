@@ -1,43 +1,26 @@
-"""
-Parallel processing
-Divide input(Map) and aggregate(Reduce) output
-"""
-from multiprocessing import Pool
-import time
-# def fun(n):
-#     return n*n
+"""Process pools for parallel map.
 
-def fun(n):
-    sum = 0
-    for i in range(n):
-        sum  += i*i
-    return sum
+Pool.map splits the input across worker processes (map) and gathers the
+results in order (reduce). It helps for CPU-bound work.
+"""
+import time
+from multiprocessing import Pool
+
+
+def sum_of_squares(n):
+    return sum(i * i for i in range(n))
+
 
 if __name__ == "__main__":
-    t1 = time.time()
-    p = Pool(processes=2)
-    # p.map(fun, arr)
-    result = p.map(fun, range(10000))
-    p.close()
-    p.join()
-    # result = []
-    # for n in arr:
-    #     result.append(fun(n))
-    print("Pool took : ", time.time()-t1)
-    t2 = time.time()
-    for i in range(10000):
-        result.append(fun(i))
-    print("serial processing took: ", time.time()-t2)
+    inputs = range(5000)
 
-    #output
-    # Pool took :  2.0030744075775146
-    # serial processing took:  5.65215802192688
+    start = time.perf_counter()
+    with Pool(processes=4) as pool:
+        parallel = pool.map(sum_of_squares, inputs)
+    print(f"Pool took {time.perf_counter() - start:.2f} s")
 
-    # if take processes=3 in Pool
-    # Pool took :  2.8116846084594727
-    # serial processing took:  5.556454420089722
-  
+    start = time.perf_counter()
+    serial = [sum_of_squares(n) for n in inputs]
+    print(f"Serial took {time.perf_counter() - start:.2f} s")
 
-    #if i take processes = 2
-    #Pool took :  3.380298376083374
-    # serial processing took:  5.721689462661743
+    assert parallel == serial
